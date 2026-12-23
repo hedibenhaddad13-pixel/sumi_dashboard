@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SUMI Index Prototype</title>
+<meta name="claude:search" content="Interactive prototype dashboard of SUMI, a daily 0 to 100 uncertainty index for the Saudi stock market, on simulated data. Shows a gauge, a long history chart with events and a benchmark index, sources, components, 21 sectors and Nomu, plus a regulator view with alerts, spillovers, foreign flows and an event study, and a guide that explains how to read each panel. A fear gauge similar in purpose to the VIX.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#F7F6F1;--surface:#FFF;--line:#DDE1E0;--soft:#EEF1F0;--fg:#14213D;--muted:#5B6570;--accent:#1F6F8B;--accent-soft:#DCEAEA;--gold:#A87112;--mark:#C8902C;--gold-soft:#FBF4E3;--bad:#9A3B1C;--bad-soft:#FBF1EC;--s-oil:#1F6F8B;--s-glob:#7A8FB8;--s-geo:#C8902C;--s-dom:#3E8E6E;--s-co:#9A3B1C;--mast:#14213D;--on:#F7F6F1}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0F1729;--surface:#182238;--line:#2A3650;--soft:#24304A;--fg:#EEF1F4;--muted:#A3AEBF;--accent:#5BA7C2;--accent-soft:#1E3A4A;--gold:#E2B45A;--mark:#E2B45A;--gold-soft:#3A2F14;--bad:#E88A6E;--bad-soft:#3D1F16;--s-oil:#5BA7C2;--s-glob:#9FB0D6;--s-geo:#E2B45A;--s-dom:#6CC39E;--s-co:#E0775A;--mast:#0A1120;--on:#0F1729}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0F1729;--surface:#182238;--line:#2A3650;--soft:#24304A;--fg:#EEF1F4;--muted:#A3AEBF;--accent:#5BA7C2;--accent-soft:#1E3A4A;--gold:#E2B45A;--mark:#E2B45A;--gold-soft:#3A2F14;--bad:#E88A6E;--bad-soft:#3D1F16;--s-oil:#5BA7C2;--s-glob:#9FB0D6;--s-geo:#E2B45A;--s-dom:#6CC39E;--s-co:#E0775A;--mast:#0A1120;--on:#0F1729}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:16px}
+h1,.num{font-family:'Source Serif 4',Georgia,serif;font-weight:600}
+h2{margin:0;font-size:16px;font-weight:600}
+.note{font-size:13px;color:var(--muted);margin-top:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+main{display:grid;gap:16px;padding-block:16px 40px}
+@media(min-width:900px){.top{grid-template-columns:300px minmax(0,1fr)}.mid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:0 12px;min-height:40px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+select,.btn{border:1px solid var(--line);border-radius:8px;background:var(--surface);min-height:40px;padding:0 10px;font-size:14px;max-width:100%}
+label.c{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);min-height:32px;cursor:pointer}
+input[type=checkbox],input[type=range]{accent-color:var(--accent)}
+.rel{position:relative;margin-top:10px}
+svg.ch{display:block;width:100%;touch-action:pan-y}
+svg text{font:12px 'IBM Plex Sans',system-ui,sans-serif;fill:var(--muted)}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12.5px;padding:6px 10px;border-radius:6px;opacity:0;max-width:240px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:8px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13.5px}
+th{font-weight:500;color:var(--muted);text-align:left}
+th,td{padding:7px 6px;border-bottom:1px solid var(--soft)}
+.r{text-align:right}
+.scroll{overflow:auto;max-height:470px;margin-top:8px}
+.scroll thead th{position:sticky;top:0;background:var(--surface)}
+.pick{border:0;background:none;padding:4px 0;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.pick:hover{color:var(--accent)}
+.chip{display:inline-block;min-width:40px;text-align:center;padding:2px 8px;border-radius:6px;font-weight:600}
+.how{color:var(--accent);font-size:13px}
+.calm{background:var(--accent-soft);color:var(--accent)}.elev{background:var(--gold-soft);color:var(--gold)}.high{background:var(--bad-soft);color:var(--bad)}
+@media(max-width:600px){table{font-size:12.5px}th,td{padding:7px 3px}.card{padding:14px}.chip{min-width:34px;padding:2px 5px}.seg button{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--mast);color:#F7F6F1}
+header .wrap{padding-block:20px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:32px;line-height:1.1}
+header p{margin:4px 0 0;color:#BFD8D5}
+.sim{border:1px solid #E2B45A;color:#E2B45A;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600}
+nav{background:var(--mast)}nav .wrap{display:flex;gap:4px}@media(max-width:600px){nav .wrap{padding-inline:8px;gap:0}nav a{padding:11px 8px;font-size:14px}}
+nav a{white-space:nowrap;color:#BFD8D5;text-decoration:none;padding:11px 14px;border-radius:8px 8px 0 0;font-weight:500}
+nav a[aria-current=page]{background:var(--bg);color:var(--fg)}
+</style>
+<header><div class="wrap"><div><h1>SUMI</h1><p>Saudi stock market uncertainty index. Daily, 0 to 100: market, 21 sectors and Nomu</p></div><span class="sim">Simulated data</span></div></header>
+<nav aria-label="Views"><div class="wrap"><a href="#public" id="nav-public">Public index</a><a href="#cma" id="nav-cma">CMA supervisory view</a><a href="#guide" id="nav-guide">Guide</a></div></nav>
+
+<main class="wrap">
+<div class="note" style="margin:0">Prototype. All index levels, flows, spillovers and alerts are simulated and are not estimates. Event dates and the TASI closing changes beside them are real.</div>
+
+<div id="v-public" class="grid">
+<style>
+.big{font-size:64px;line-height:1;margin:10px 0 8px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin-top:14px;font-size:14px}
+.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.scale{position:relative;height:8px;border-radius:4px;margin-top:18px;background:linear-gradient(90deg,var(--accent-soft) 40%,var(--gold-soft) 40% 70%,var(--bad-soft) 70%);border:1px solid var(--line)}
+.scale i{position:absolute;top:-5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--fg)}
+.ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:8px}
+</style>
+<div class="grid top">
+<section class="card"><h2 id="g-name">Whole market</h2><div class="note" id="g-date"></div><div class="num big" id="g-num"></div><span class="chip" id="g-band"></span>
+<div class="scale"><i id="g-dot"></i></div><div class="ends"><span>Calm</span><span>Elevated from 40</span><span>High from 70</span></div>
+<a class="how" href="#guide-gauge">How to read this</a><div class="kv"><span>Change, 1 week</span><b id="g-w"></b><span>Change, 1 month</span><b id="g-m"></b><span>Percentile since 2010</span><b id="g-p"></b><span>Largest source</span><b id="g-s"></b><span>Benchmark index, market</span><b id="g-b"></b></div></section>
+
+<section class="card"><h2>History</h2><div class="note">Point or tap for values. Choose an event below to zoom in on it. <a class="how" href="#guide-history">How to read this</a></div>
+<div class="bar"><select id="ser" aria-label="Index to show"></select>
+<div class="seg" id="rng" role="group" aria-label="Range"><button data-v="22">1M</button><button data-v="130">6M</button><button data-v="260">1Y</button><button data-v="1300">5Y</button><button data-v="0">All</button></div>
+<div class="seg" id="frq" role="group" aria-label="Frequency"><button data-v="1">Daily</button><button data-v="5">Weekly</button><button data-v="22">Monthly</button></div></div>
+<div class="bar"><label class="c"><input type="checkbox" id="t-bench">Benchmark index</label><label class="c"><input type="checkbox" id="t-vix">VIX, rescaled</label><label class="c"><input type="checkbox" id="t-rv">TASI realised volatility, rescaled</label><label class="c"><input type="checkbox" id="t-lr">Long-run part</label><label class="c"><input type="checkbox" id="t-ev">Events</label></div>
+<div class="rel"><svg class="ch" id="hc" height="320" role="img" aria-label="Line chart of the selected index over time"></svg><div class="tip" id="tip"></div></div>
+<div class="leg" id="h-leg"></div>
+<div class="bar"><button class="btn" id="copy">Copy visible data as CSV</button><span class="note" id="copied" role="status"></span></div></section>
+</div>
+
+<div class="grid mid">
+<section class="card"><h2>Where the uncertainty comes from</h2><div class="note">Share of market SUMI by source, over the range shown above. <a class="how" href="#guide-sources">How to read this</a></div><div class="rel"><svg class="ch" id="sc" height="240" role="img" aria-label="Stacked area chart of source shares"></svg></div><div class="leg" id="s-leg"></div></section>
+<section class="card"><h2>The four components</h2><div class="note">Standard deviations from the mean, whole market. <a class="how" href="#guide-components">How to read this</a></div><div class="bar" style="margin-top:8px"><div class="seg" id="cmp" role="group" aria-label="Component" style="flex-wrap:wrap"></div></div><div class="rel"><svg class="ch" id="cc" height="196" role="img" aria-label="Line chart of the components"></svg></div><div class="leg" id="c-leg"></div></section>
+</div>
+
+<div class="grid mid">
+<section class="card"><h2>Sectors and Nomu</h2><div class="note">Choose a name to show it in the gauge and the history chart. <a class="how" href="#guide-sectors">How to read this</a></div>
+<div class="bar"><div class="seg" id="srt" role="group" aria-label="Sort by"><button data-v="v">Highest level</button><button data-v="w">Largest weekly rise</button><button data-v="n">Name</button></div></div>
+<div class="scroll" tabindex="0" aria-label="Sector table"><table><thead><tr><th>Index</th><th class="r">Level</th><th class="r">1 week</th><th>Main source</th></tr></thead><tbody id="sec"></tbody></table></div></section>
+<section class="card"><h2 id="e-title">Ten validation events</h2><div class="note" id="e-note"></div><div class="note"><a class="how" href="#guide-events">How to read this</a></div>
+<div class="scroll" tabindex="0" aria-label="Event table"><table><thead><tr><th>Event</th><th class="r">TASI close</th><th class="r">SUMI peak</th><th>Caught</th></tr></thead><tbody id="ev"></tbody></table></div></section>
+</div>
+</div>
+
+<div id="v-cma" class="grid" hidden>
+<style>.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14px;margin-top:12px}.sl input{grid-column:1/-1;width:100%;min-height:32px}.sp{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:4px 10px;align-items:center;font-size:13.5px;margin-top:10px}.sp div{height:14px;position:relative}.sp div::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line)}.sp i{position:absolute;top:0;height:14px;border-radius:3px}</style>
+<div class="note" style="margin:0">Not public in the planned service. Shown here to illustrate what supervisors would see in addition.</div>
+<div class="grid mid">
+<section class="card"><h2 id="a-title">Alerts</h2><div class="note">An alert opens when SUMI crosses the level, or rises sharply in one week. No repeat within 20 trading days. <a class="how" href="#guide-alerts">How to read this</a></div>
+<div class="sl"><label for="a-lev">Level that triggers an alert</label><b id="a-lev-o"></b><input type="range" id="a-lev" min="40" max="90" step="5"></div>
+<div class="sl"><label for="a-sd">Weekly rise that triggers an alert</label><b id="a-sd-o"></b><input type="range" id="a-sd" min="1.5" max="5" step="0.5"></div>
+<div class="scroll" style="max-height:400px" tabindex="0" aria-label="Alert table"><table><thead><tr><th>Date</th><th class="r">Level</th><th>Trigger</th><th>Driving source and top news (simulated)</th></tr></thead><tbody id="al"></tbody></table></div></section>
+<section class="card"><h2>Response around the ten events</h2><div class="note">Market SUMI from 10 trading days before to 40 after. Thin lines: single events. Thick line: average. <a class="how" href="#guide-response">How to read this</a></div><div class="rel"><svg class="ch" id="es" height="420" role="img" aria-label="Event study chart"></svg></div>
+<div class="leg"><span><i style="background:var(--accent)"></i>Average SUMI</span><span><i style="background:var(--mark)"></i>Average benchmark index</span></div></section>
+</div>
+<div class="grid mid">
+<section class="card"><h2>Foreign flows and uncertainty</h2><div class="note">Weekly net foreign buying, SAR billion (bars), and SUMI (line), last 52 weeks. <a class="how" href="#guide-flows">How to read this</a></div><div class="rel"><svg class="ch" id="fl" height="280" role="img" aria-label="Bars of weekly net foreign buying with SUMI line"></svg></div><p class="note" id="f-note"></p></section>
+<section class="card"><h2>Who passes uncertainty on</h2><div class="note">Net spillover, percentage points. Right: sends more than it receives. Left: receives more. <a class="how" href="#guide-spill">How to read this</a></div><div class="sp" id="sp"></div></section>
+</div>
+</div>
+
+<div id="v-guide" class="grid" hidden>
+<style>
+#v-guide{font-size:16px}#v-guide h2{font:600 24px/1.2 'Source Serif 4',Georgia,serif;margin-bottom:6px}#v-guide h3{font-size:16px;margin:0 0 4px}#v-guide p{margin:0 0 8px;max-width:68ch}
+.bands{display:grid;grid-template-columns:40fr 30fr 30fr;margin:14px 0 6px;border-radius:8px;overflow:hidden}.bands div{padding:14px 12px;font-size:14px}.bands b{display:block;font-size:17px}
+.steps{margin:12px 0 0;padding-left:1.3em}.steps li{margin-bottom:10px;max-width:68ch}
+.try{display:grid;gap:10px;margin-top:12px}.try button{text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-height:44px}.try button:hover{border-color:var(--accent)}.try b{display:block;color:var(--accent)}.try span{font-size:14px;color:var(--muted)}
+.pan{display:grid;gap:0 28px}.pan article{padding:14px 0;border-top:1px solid var(--line);scroll-margin-top:16px}.pan article:focus{outline:0;background:var(--accent-soft);box-shadow:0 0 0 10px var(--accent-soft);border-radius:4px}
+@media(min-width:900px){.pan{grid-template-columns:repeat(2,minmax(0,1fr))}}
+dl{margin:8px 0 0;display:grid;gap:10px}dt{font-weight:600}dd{margin:0;max-width:68ch}
+</style>
+<div class="grid mid">
+<section class="card"><h2>Read SUMI in three steps</h2>
+<div class="bands"><div class="calm"><b>Calm</b>0 to 39</div><div class="elev"><b>Elevated</b>40 to 69</div><div class="high"><b>High</b>70 to 100</div></div>
+<ol class="steps"><li><b>Level.</b> Which band is the index in? Higher means the market is harder to predict.</li><li><b>Change.</b> Is it rising? A jump of many points in one week matters even when the level is still calm.</li><li><b>Source.</b> What is behind it? An oil shock and a domestic policy shock can call for different responses.</li></ol>
+<p>SUMI measures how uncertain the market is. It does not say whether prices will rise or fall.</p></section>
+<section class="card"><h2>Try it</h2><p>Each button opens the dashboard with the right settings.</p><div class="try">
+<button data-t="covid"><b>See the largest spike</b><span>Zoom to March 2020 with the benchmark index added</span></button>
+<button data-t="month"><b>Separate level from spikes</b><span>Monthly view of the whole history with the long-run part</span></button>
+<button data-t="sector"><b>Compare a sector with the market</b><span>Banks over the last year; switch back to “Whole market” to compare</span></button>
+<button data-t="alert"><b>Test an alert rule</b><span>CMA view with the level set to 50; move the slider and watch the count</span></button></div></section>
+</div>
+<section class="card"><h2>Public index, panel by panel</h2><div class="pan"><article id="guide-gauge" tabindex="-1"><h3>Gauge</h3><p>The latest value, from 0 to 100, for the market or the sector you chose.</p><p><b>How to read it.</b> Read the band first, then the change over a week and a month. The percentile says how today compares with every day since 2010: 90th means only one day in ten was higher.</p></article><article id="guide-history" tabindex="-1"><h3>History</h3><p>The index since 2010. Gold dots mark the ten validation events.</p><p><b>How to read it.</b> Pick an index, a range and a frequency. Daily shows spikes. Monthly shows the general level. Point at the line, or tap it, for exact values.</p></article><article id="guide-overlays" tabindex="-1"><h3>Lines you can add to the history</h3><p>The benchmark index, VIX, TASI realised volatility and the long-run part of SUMI.</p><p><b>How to read it.</b> The benchmark uses stock returns alone, so a gap between it and SUMI is what news, liquidity and predictors add. VIX and realised volatility are rescaled: compare their timing, not their height. The long-run part averages the three previous months, so it moves slowly.</p></article><article id="guide-sources" tabindex="-1"><h3>Where the uncertainty comes from</h3><p>How much of market SUMI is linked to oil, global markets, regional geopolitics, domestic policy and company disclosures.</p><p><b>How to read it.</b> Shares always add to 100%. A wider band means a larger share, not a higher index, so read it together with the history chart.</p></article><article id="guide-components" tabindex="-1"><h3>The four components</h3><p>The four measures behind SUMI: predictability, volatility, text and liquidity.</p><p><b>How to read it.</b> Zero is the average since 2010, and +2 is unusually high. When all four rise together, the signal is stronger than when one rises alone.</p></article><article id="guide-sectors" tabindex="-1"><h3>Sectors and Nomu</h3><p>The same index for 21 sectors and the parallel market.</p><p><b>How to read it.</b> Sort by weekly rise to see where uncertainty is building. Choose a name to load it into the gauge and the history chart.</p></article><article id="guide-events" tabindex="-1"><h3>Validation events</h3><p>Ten dated shocks that SUMI must react to, with TASI’s real closing change that day.</p><p><b>How to read it.</b> “Caught” means SUMI passed the 90th percentile of its previous 250 trading days, on the day or within five. Compare the count with how often the same rule fires on ordinary days.</p></article></div></section>
+<section class="card"><h2>CMA supervisory view, panel by panel</h2><div class="pan"><article id="guide-alerts" tabindex="-1"><h3>Alerts</h3><p>Days when SUMI crossed the chosen level or rose sharply within a week.</p><p><b>How to read it.</b> Move the sliders to see the trade-off: lower thresholds catch more events and give more false alarms. The news line under each source is an invented example.</p></article><article id="guide-response" tabindex="-1"><h3>Response around the ten events</h3><p>SUMI and the benchmark from 10 trading days before an event to 40 after.</p><p><b>How to read it.</b> Look at three things: whether the line rises before day 0, how high it goes, and how many days it takes to return.</p></article><article id="guide-flows" tabindex="-1"><h3>Foreign flows and uncertainty</h3><p>Weekly net foreign buying as bars, with SUMI as a line.</p><p><b>How to read it.</b> Bars below zero are net selling. Check whether selling weeks follow rises in SUMI. A correlation does not show that one causes the other.</p></article><article id="guide-spill" tabindex="-1"><h3>Who passes uncertainty on</h3><p>Which markets and sectors send uncertainty to others, and which receive it.</p><p><b>How to read it.</b> Bars to the right are net senders and bars to the left are net receivers. Watch the senders first.</p></article></div></section>
+<div class="grid mid">
+<section class="card"><h2>What this prototype cannot tell you</h2><ol class="steps"><li>Index levels, flows, spillovers and alerts are simulated. Do not quote them as findings.</li><li>Only the event dates and TASI’s closing changes on those days are real.</li><li>The ten events are built into the simulation, so catching all ten proves nothing. The project will test this on real data.</li><li>SUMI is a measure of market conditions, not investment advice.</li></ol></section>
+<section class="card"><h2>Terms</h2><dl><div><dt>Benchmark index</dt><dd>A simpler daily uncertainty index from stock returns alone, after Chuliá, Guillén and Uribe (2017). SUMI must do better than it.</dd></div><div><dt>Realised volatility</dt><dd>How much prices actually moved. It looks back, while uncertainty concerns what is hard to predict.</dd></div><div><dt>Standard deviation (SD)</dt><dd>The usual size of a movement. A 3 SD weekly rise is about three times the usual weekly change.</dd></div><div><dt>Nomu</dt><dd>The parallel market of the Saudi Exchange, with lighter listing requirements.</dd></div></dl></section>
+</div>
+</div>
+
+<div class="note">SUMI combines predictability-based uncertainty (Jurado, Ludvigson and Ng 2015), volatility forecasts (HAR, GARCH-MIDAS), an Arabic and English news score, and liquidity stress in a dynamic factor model. The benchmark index follows Chuliá, Guillén and Uribe (2017).</div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+let seed=2026;const rnd=()=>(seed=seed*16807%2147483647,(seed-1)/2147483646),
+gauss=()=>Math.sqrt(-2*Math.log(rnd()||1e-9))*Math.cos(2*Math.PI*rnd()),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const SRC=[["oil","Oil"],["glob","Global markets"],["geo","Regional geopolitics"],["dom","Domestic policy"],["co","Company disclosures"]];
+const srcName=k=>SRC.find(s=>s[0]===k)[1];
+const EV=[["2011-03-01","Arab unrest",62,"geo",40,"−6.8%"],["2014-12-16","Oil price collapse",70,"oil",130,"−7.3%"],["2015-08-23","Oil slump and China sell-off",74,"oil",30,"−6.9%"],["2016-01-17","Oil below $30, Iran sanctions lifted",80,"oil",50,"−5.4%"],["2019-09-15","Abqaiq and Khurais attack",55,"geo",15,"−1.1%"],["2020-03-08","COVID-19 and the oil price drop",96,"glob",60,"−8.3%"],["2022-06-19","US rate rise, recession fears",56,"glob",40,"−4.4%"],["2023-10-08","Start of the Gaza war",60,"geo",30,"−1.6%"],["2025-04-06","US tariffs and retaliation",76,"glob",25,"−6.8%"],["2026-03-01","War on Iran, Hormuz traffic restricted",72,"geo",60,"−2.2%"]].map(([d,name,peak,src,w,tasi])=>({t:Date.parse(d),name,peak,src,w,tasi}));
+// trading days, Sunday to Thursday
+const D=[];for(let t=Date.UTC(2010,0,3);t<=Date.UTC(2026,11,22);t+=864e5){const w=new Date(t).getUTCDay();if(w!==5&&w!==6)D.push(t)}
+const N=D.length,at=t=>D.findIndex(d=>d>=t);EV.forEach(e=>e.i=at(e.t));
+const ar=(p,s)=>{let x=0;return Array.from({length:N},()=>x=p*x+s*gauss())};
+const base=ar(.985,.12),mkt=[],share=[],C=[[],[],[],[]],vix=[],rv=[],bench=[],bn=ar(.96,1),sh=[ar(.99,.02),ar(.99,.02),ar(.99,.02),ar(.99,.02),ar(.99,.015)];
+for(let i=0;i<N;i++){let l=27+6*base[i],g=18+4*base[(i+400)%N];const w={oil:.28,glob:.24,geo:.18,dom:.18,co:.12};SRC.forEach(([k],j)=>w[k]*=Math.exp(2*sh[j][i]));
+ for(const e of EV){const dd=(D[i]-e.t)/864e5;if(dd>-5&&dd<e.w*3){const k=dd<0?.35*Math.exp(dd/2):Math.exp(-dd/e.w);l+=(e.peak-27)*k;w[e.src]+=(e.peak-27)*k/20;if(e.src==="glob")g+=(e.peak-20)*.7*k}}
+ l=clamp(l+1.8*gauss(),6,99);mkt.push(l);const s=Object.values(w).reduce((a,b)=>a+b);share.push(SRC.map(([k])=>w[k]/s));
+ const z=(l-32)/14;[[1,.35,0],[.95,.3,.1],[.9,.55,0],[.8,.45,-.1]].forEach(([b,n,c],j)=>C[j].push(z*b+n*gauss()+c));
+ vix.push(clamp((g+gauss())*1.6,0,100));rv.push(clamp(l*.85+6*gauss(),0,100));
+ let m=0,n=0;for(let j=Math.max(0,i-4);j<=i;j++){m+=mkt[j];n++}bench.push(clamp(30+.7*(m/n-30)+bn[i],3,99))}
+const SEC=[["Energy",1.1,3,"oil"],["Materials",1.05,2,"oil"],["Capital goods",1,0,"dom"],["Commercial and professional services",.95,1,"dom"],["Transportation",.95,0,"oil"],["Consumer durables and apparel",.95,2,"co"],["Consumer services",.95,1,"dom"],["Media and entertainment",1,5,"co"],["Consumer discretionary retail",.95,0,"dom"],["Consumer staples retail",.75,0,"dom"],["Food and beverages",.75,-1,"co"],["Health care equipment and services",.7,-1,"dom"],["Pharma, biotech and life science",.8,1,"co"],["Banks",1.05,-2,"glob"],["Financial services",1.05,1,"glob"],["Insurance",.95,4,"co"],["Software and services",.95,3,"glob"],["Telecommunication services",.75,-3,"glob"],["Utilities",.75,-2,"dom"],["REITs",.65,-1,"glob"],["Real estate management and development",1,2,"dom"],["Nomu (parallel market)",.9,11,"co"]]
+.map(([n,b,o,src])=>{const u=ar(.95,1.1);return{n,src,s:mkt.map((v,i)=>clamp(27+(v-27)*b+o+u[i],3,99))}});
+SEC.forEach(s=>{s.v=s.s[N-1];s.w=s.v-s.s[N-6]});
+const lr=new Array(N);{const k=t=>{const d=new Date(t);return d.getUTCFullYear()*12+d.getUTCMonth()},m={};D.forEach((t,i)=>{(m[k(t)]??=[]).push(mkt[i])});const a=q=>m[q]&&m[q].reduce((x,y)=>x+y)/m[q].length;D.forEach((t,i)=>{const q=k(t),p=[a(q-1),a(q-2),a(q-3)].filter(x=>x!=null);lr[i]=p.length?p.reduce((x,y)=>x+y)/p.length:null})}
+// spike rule: above the 90th percentile of the previous 250 trading days
+const over=mkt.map((v,i)=>{if(i<100)return false;const w=mkt.slice(Math.max(0,i-250),i).sort((a,b)=>a-b);return v>w[Math.floor(.9*w.length)]});
+const fires=i=>over.slice(i,i+6).some(Boolean);
+EV.forEach(e=>{e.hit=fires(e.i);e.pk=Math.max(...mkt.slice(e.i,e.i+30))});
+
+const fmt=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const band=v=>v>=70?["high","High"]:v>=40?["elev","Elevated"]:["calm","Calm"],sg=(x,d=1)=>(x<0?"−":"+")+Math.abs(x).toFixed(d);
+const ord=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");
+const st={ser:-1,range:0,freq:1,srt:"v",cmp:-1,bench:false,vix:false,rv:false,lr:false,ev:true,lev:70,sd:3};
+try{const o=JSON.parse(localStorage.getItem("sumi-ui")||"{}");for(const k in st)if(typeof o[k]===typeof st[k])st[k]=o[k];if(!(st.ser>=-1&&st.ser<SEC.length))st.ser=-1}catch(e){}
+const save=()=>{try{localStorage.setItem("sumi-ui",JSON.stringify(st))}catch(e){}};
+let zoom=null;const view=()=>zoom||[st.range?N-1-st.range:0,N-1];
+const S=()=>st.ser<0?{n:"Whole market",s:mkt}:SEC[st.ser];
+const line=(X,Y,p,c,w=1.8,o=1)=>`<path fill="none" stroke="var(${c})" stroke-width="${w}" opacity="${o}" stroke-linejoin="round" d="${p.map(([x,y],i)=>(i?"L":"M")+X(x).toFixed(1)+" "+Y(y).toFixed(1)).join("")}"/>`;
+const xt=(a,b,X,W,H)=>{const sp=(D[b]-D[a])/864e5;let o="";if(sp>900){const y0=new Date(D[a]).getUTCFullYear()+1,y1=new Date(D[b]).getUTCFullYear(),s=Math.ceil((y1-y0+1)/(W/70));for(let y=y0;y<=y1;y+=s){const x=X(at(Date.UTC(y,0,1)));if(x<W-24)o+=`<text x="${x}" y="${H-8}" text-anchor="middle">${y}</text>`}}else{const n=W<460?2:4;for(let k=0;k<=n;k++){const i=Math.round(a+k*(b-a)/n);o+=`<text x="${X(i)}" y="${H-8}" text-anchor="${k?k===n?"end":"middle":"start"}">${new Date(D[i]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit",timeZone:"UTC"})}</text>`}}return o};
+const avg=(s,f)=>{if(f===1)return s;const o=[];for(let i=0;i<N;i+=f){const w=s.slice(i,i+f).filter(x=>x!=null),m=w.length?w.reduce((a,b)=>a+b)/w.length:null;for(let j=i;j<Math.min(N,i+f);j++)o[j]=m}return o};
+
+const OV=[["bench","Benchmark index","--mark",bench],["vix","VIX, rescaled","--s-glob",vix],["rv","TASI realised volatility, rescaled","--s-dom",rv],["lr","Long-run part (monthly data, lagged)","--fg",lr]];
+function head(){const c=$("hc"),W=c.clientWidth,H=320,L=34,R=10,T=12,B=30;if(!W)return;const[a,b]=view(),s=avg(S().s,st.freq);
+ const X=i=>L+(i-a)/(b-a)*(W-L-R),Y=v=>T+(1-v/100)*(H-T-B),q=Math.max(1,Math.floor((b-a)/W));
+ const pts=r=>{const o=[];for(let i=a;i<=b;i+=q){let m=i;if(q>1&&st.freq===1)for(let j=i;j<Math.min(b+1,i+q);j++)if(r[j]>r[m])m=j;if(r[m]!=null)o.push([m,r[m]])}if(r[b]!=null)o.push([b,r[b]]);return o};
+ let h=`<rect x="${L}" y="${Y(100)}" width="${W-L-R}" height="${Y(70)-Y(100)}" fill="var(--bad-soft)"/>`+[0,20,40,60,80,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join("")+xt(a,b,X,W,H);
+ for(const[k,,col,r]of OV)if(st[k])h+=line(X,Y,pts(avg(r,st.freq)),col,1.4,.9);
+ h+=line(X,Y,pts(s),"--accent",1.9);
+ if(st.ev)for(const e of EV)if(e.i>=a&&e.i<=b)h+=`<line x1="${X(e.i)}" x2="${X(e.i)}" y1="${T+4}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="2 4"/><circle cx="${X(e.i)}" cy="${T+4}" r="4.5" fill="var(--mark)"/>`;
+ c.innerHTML=h+`<line id="x" y1="${T}" y2="${H-B}" stroke="var(--fg)" opacity="0"/>`;
+ $("h-leg").innerHTML=`<span><i style="background:var(--accent)"></i>${S().n}</span>`+OV.filter(o=>st[o[0]]).map(o=>`<span><i style="background:var(${o[2]})"></i>${o[1]}</span>`).join("")+`<span><i style="background:var(--bad-soft);border:1px solid var(--bad)"></i>High, 70 and above</span>`+(st.ev?`<span><i style="background:var(--mark);border-radius:50%"></i>Validation event</span>`:"");
+ const tip=$("tip");c.onpointermove=c.onpointerdown=p=>{const x=p.clientX-c.getBoundingClientRect().left,i=clamp(Math.round(a+(x-L)/(W-L-R)*(b-a)),a,b),e=st.ev&&EV.find(e=>Math.abs(X(e.i)-X(i))<6);
+  $("x").setAttribute("x1",X(i));$("x").setAttribute("x2",X(i));$("x").setAttribute("opacity",.5);
+  tip.innerHTML=`${fmt(D[i])}${st.freq>1?", "+(st.freq===5?"weekly":"monthly")+" average":""}<br><b>${s[i].toFixed(1)}</b> ${S().n}`+OV.filter(o=>st[o[0]]&&o[3][i]!=null).map(o=>`<br>${avg(o[3],st.freq)[i].toFixed(1)} ${o[1]}`).join("")+(e?`<br><b>${e.name}</b>`:"");
+  tip.style.opacity=1;tip.style.left=clamp(X(i)+(X(i)>W/2?-tip.offsetWidth-10:10),0,W-tip.offsetWidth)+"px";tip.style.top="24px"};
+ c.onpointerleave=()=>{tip.style.opacity=0;$("x")?.setAttribute("opacity",0)}}
+function gauge(){const o=S(),s=o.s,v=s[N-1],[c,l]=band(v);$("g-name").textContent=o.n;$("g-date").textContent="Close of "+fmt(D[N-1]);$("g-num").textContent=v.toFixed(1);$("g-band").className="chip "+c;$("g-band").textContent=l;$("g-dot").style.left=v+"%";$("g-w").textContent=sg(v-s[N-6]);$("g-m").textContent=sg(v-s[N-23]);$("g-p").textContent=ord(Math.round(100*s.filter(x=>x<=v).length/N));
+ const m=share[N-1],k=m.indexOf(Math.max(...m));$("g-s").textContent=st.ser<0?SRC[k][1]+", "+Math.round(m[k]*100)+"%":srcName(o.src);$("g-b").textContent=bench[N-1].toFixed(1)}
+function sources(){const c=$("sc"),W=c.clientWidth,H=240,L=42,R=10,T=8,B=28;if(!W)return;const[a,b]=view(),X=i=>L+(i-a)/(b-a)*(W-L-R),Y=v=>T+(1-v)*(H-T-B),q=Math.max(1,Math.floor((b-a)/300)),P=[];for(let i=a;i<b;i+=q)P.push(i);P.push(b);
+ let lo=P.map(()=>0),h="";SRC.forEach(([k],j)=>{const hi=P.map((i,n)=>lo[n]+share[i][j]);h+=`<path fill="var(--s-${k})" opacity=".88" d="M${P.map((i,n)=>X(i).toFixed(1)+" "+Y(hi[n]).toFixed(1)).join("L")}L${P.map((i,n)=>X(i).toFixed(1)+" "+Y(lo[n]).toFixed(1)).reverse().join("L")}Z"/>`;lo=hi});
+ c.innerHTML=h+[0,.5,1].map(v=>`<text x="${L-6}" y="${Y(v)+(v===1?9:4)}" text-anchor="end">${v*100}%</text>`).join("")+xt(a,b,X,W,H);$("s-leg").innerHTML=SRC.map(([k,n],j)=>`<span><i style="background:var(--s-${k})"></i>${n} ${Math.round(share[b][j]*100)}%</span>`).join("")}
+const CN=[["Predictability","--accent"],["Volatility","--mark"],["Text","--s-dom"],["Liquidity","--s-glob"]];
+function comps(){const c=$("cc"),W=c.clientWidth,H=196,L=30,R=10,T=8,B=28;if(!W)return;const[a,b]=view(),X=i=>L+(i-a)/(b-a)*(W-L-R),Y=v=>T+(1-(clamp(v,-2,5)+2)/7)*(H-T-B),q=Math.max(1,Math.floor((b-a)/300));
+ let h=[-2,0,2,4].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${String(v).replace("-","−")}</text>`).join("")+xt(a,b,X,W,H);
+ CN.forEach(([n,col],j)=>{if(st.cmp>=0&&st.cmp!==j)return;const p=[];for(let i=a;i<=b;i+=q){const w=C[j].slice(Math.max(0,i-q),i+1);p.push([i,w.reduce((x,y)=>x+y)/w.length])}h+=line(X,Y,p,col,1.5,.92)});c.innerHTML=h;
+ $("c-leg").innerHTML=CN.filter((_,j)=>st.cmp<0||st.cmp===j).map(([n,col])=>`<span><i style="background:var(${col})"></i>${n}</span>`).join("")}
+function sectors(){const o=SEC.map((s,k)=>({...s,k})).sort((a,b)=>st.srt==="n"?a.n.localeCompare(b.n):b[st.srt]-a[st.srt]);$("sec").innerHTML=[{n:"Whole market",v:mkt[N-1],w:mkt[N-1]-mkt[N-6],k:-1,all:1},...o].map(s=>`<tr${s.k===st.ser?' style="background:var(--soft)"':""}><td><button class="pick" data-k="${s.k}" aria-pressed="${s.k===st.ser}">${s.n}</button></td><td class="r"><span class="chip ${band(s.v)[0]}">${s.v.toFixed(0)}</span></td><td class="r">${sg(s.w)}</td><td>${s.all?SRC[share[N-1].indexOf(Math.max(...share[N-1]))][1]:srcName(s.src)}</td></tr>`).join("")}
+function events(){const hits=EV.filter(e=>e.hit).length,q=[];for(let i=250;i<N-6;i++)if(EV.every(e=>i<e.i-6||i>e.i+60))q.push(fires(i));
+ $("e-title").textContent=`Validation events: ${hits} of 10 caught`;$("e-note").textContent=`Caught means above the 90th percentile of the previous 250 trading days, on the day or within five. The project needs 8. On ordinary days the same rule fires ${Math.round(100*q.filter(Boolean).length/q.length)}% of the time. The simulation has these events built in, so this shows the report format, not evidence.`;
+ $("ev").innerHTML=EV.map((e,k)=>`<tr><td><button class="pick" data-e="${k}">${e.name}</button><div class="note">${fmt(e.t)}, ${srcName(e.src).toLowerCase()}</div></td><td class="r">${e.tasi}</td><td class="r">${e.pk.toFixed(0)}</td><td>${e.hit?"Yes":"No"}</td></tr>`).reverse().join("")}
+// CMA view
+const NEWS={oil:["OPEC+ meeting ends without a decision","Brent falls sharply on demand worries"],glob:["US yields jump after inflation data","Global equities sell off"],geo:["Shipping disrupted in regional waters","Regional tensions rise after overnight strikes"],dom:["Consultation opens on new market rules","Budget statement revises spending plans"],co:["Several large companies delay results","Profit warnings cluster in one sector"]};
+const ch=mkt.map((v,i)=>i<5?0:v-mkt[i-5]),sdc=Math.sqrt(ch.reduce((a,b)=>a+b*b,0)/N);
+function alerts(){$("a-lev-o").textContent=st.lev;$("a-sd-o").textContent=st.sd.toFixed(1)+" SD (+"+(st.sd*sdc).toFixed(0)+" points)";const o=[];let last=-99;for(let i=5;i<N;i++){const A=mkt[i]>=st.lev&&mkt[i-1]<st.lev,B=ch[i]>=st.sd*sdc;if((A||B)&&i-last>20){o.push([i,A&&B?"Both":A?"Level":"Weekly rise"]);last=i}}
+ $("a-title").textContent=`Alerts: ${o.length} since 2010, ${o.filter(x=>x[0]>=N-260).length} in the last year`;
+ $("al").innerHTML=o.reverse().map(([i,w])=>{const e=EV.find(e=>i>=e.i-6&&i<=e.i+20),j=share[i].indexOf(Math.max(...share[i])),k=e?e.src:SRC[j][0];return`<tr><td>${fmt(D[i])}</td><td class="r"><span class="chip ${band(mkt[i])[0]}">${mkt[i].toFixed(0)}</span></td><td>${w}</td><td>${srcName(k)}<div class="note">${e?e.name:NEWS[k][i%2]}</div></td></tr>`}).join("")||'<tr><td colspan="4">No alerts at these settings. Lower a threshold to see some.</td></tr>'}
+function study(){const c=$("es"),W=c.clientWidth,H=420,L=34,R=10,T=10,B=44;if(!W)return;const X=d=>L+(d+10)/50*(W-L-R),Y=v=>T+(1-v/100)*(H-T-B),K=Array.from({length:51},(_,k)=>k-10),m=s=>K.map(d=>[d,EV.reduce((a,e)=>a+s[e.i+d],0)/10]);
+ c.innerHTML=[0,20,40,60,80,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join("")+[-10,0,10,20,30,40].map(d=>`<text x="${X(d)}" y="${H-26}" text-anchor="${d===40?"end":"middle"}">${d<0?"−10":d}</text>`).join("")+`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">Trading days from the event</text><line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="3 4"/>`+EV.map(e=>line(X,Y,K.map(d=>[d,mkt[e.i+d]]),"--accent",1,.28)).join("")+line(X,Y,m(bench),"--mark",2.4)+line(X,Y,m(mkt),"--accent",3)}
+const wk=[];for(let w=51;w>=0;w--){const i=N-1-w*5,d=mkt[i]-mkt[i-5];wk.push([i,.35-.09*d-.015*(mkt[i]-32)+.8*gauss()])}
+function flows(){const c=$("fl"),W=c.clientWidth,H=280,L=34,R=34,T=10,B=30;if(!W)return;const M=Math.ceil(Math.max(...wk.map(x=>Math.abs(x[1])))),X=k=>L+(k+.5)/52*(W-L-R),Y=v=>T+(1-(v+M)/(2*M))*(H-T-B),Z=v=>T+(1-v/100)*(H-T-B),bw=Math.max(2,(W-L-R)/52-2);
+ c.innerHTML=[-M,0,M].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+(v===M?9:4)}" text-anchor="end">${v>0?"+"+v:v<0?"−"+-v:0}</text>`).join("")+[0,50,100].map(v=>`<text x="${W-R+6}" y="${Z(v)+(v===100?9:4)}">${v}</text>`).join("")+wk.map(([,f],k)=>`<rect x="${X(k)-bw/2}" width="${bw}" y="${f>0?Y(f):Y(0)}" height="${Math.abs(Y(f)-Y(0))}" fill="var(${f>0?"--s-dom":"--bad"})" opacity=".75"/>`).join("")+line(X,Z,wk.map(([i],k)=>[k,mkt[i]]),"--accent",2.2)+[0,17,34,51].map(k=>`<text x="${X(k)}" y="${H-8}" text-anchor="${k?k===51?"end":"middle":"start"}">${new Date(D[wk[k][0]]).toLocaleDateString("en-GB",{month:"short",year:"2-digit",timeZone:"UTC"})}</text>`).join("");
+ const A=wk.map(x=>x[1]),Bq=wk.map(x=>ch[x[0]]),mu=v=>v.reduce((a,b)=>a+b)/v.length,ma=mu(A),mb=mu(Bq),cov=A.reduce((s,x,i)=>s+(x-ma)*(Bq[i]-mb),0),r=cov/Math.sqrt(A.reduce((s,x)=>s+(x-ma)**2,0)*Bq.reduce((s,x)=>s+(x-mb)**2,0));
+ $("f-note").textContent=`Correlation of weekly flows with the weekly change in SUMI: ${r.toFixed(2).replace("-","−")}. The link is built into the simulation. SUMI is on the right scale.`}
+{const v=[["Global markets",21],["Oil",18],["Energy",11],["Banks",9],["Materials",6],["Telecommunication",-3],["Real estate",-7],["Insurance",-9],["Food and beverages",-11],["Health care",-14],["Nomu",-21]];$("sp").innerHTML=v.map(([n,x])=>`<span>${n}</span><div><i style="width:${Math.abs(x)*2}%;${x>0?"left:50%":"right:50%"};background:var(${x>0?"--accent":"--mark"})"></i></div><b class="r">${sg(x,0)}</b>`).join("")}
+
+const press=(id,v)=>$(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===String(v)));
+function charts(){head();sources();comps();study();flows()}
+function all(){save();$("ser").value=st.ser;press("rng",zoom?"":st.range);press("frq",st.freq);press("srt",st.srt);press("cmp",st.cmp);gauge();sectors();charts()}
+$("ser").innerHTML=`<option value="-1">Whole market</option>`+SEC.map((s,k)=>`<option value="${k}">${s.n}</option>`).join("");
+$("cmp").innerHTML=`<button data-v="-1">All</button>`+CN.map((c,j)=>`<button data-v="${j}">${c[0]}</button>`).join("");
+$("ser").onchange=e=>{st.ser=+e.target.value;all()};
+const seg=(id,f)=>$(id).onclick=e=>{const b=e.target.closest("button");if(b){f(b.dataset.v);all()}};
+seg("rng",v=>{zoom=null;st.range=+v});seg("frq",v=>st.freq=+v);seg("srt",v=>st.srt=v);seg("cmp",v=>st.cmp=+v);
+for(const k of["bench","vix","rv","lr","ev"]){$("t-"+k).checked=st[k];$("t-"+k).onchange=e=>{st[k]=e.target.checked;save();head()}}
+$("sec").onclick=e=>{const b=e.target.closest("[data-k]");if(b){st.ser=+b.dataset.k;all();$("sec").querySelector(`[data-k="${st.ser}"]`)?.focus({preventScroll:true})}};
+$("ev").onclick=e=>{const b=e.target.closest("[data-e]");if(!b)return;const i=EV[b.dataset.e].i;zoom=[Math.max(0,i-90),Math.min(N-1,i+150)];st.ev=$("t-ev").checked=true;all();$("hc").scrollIntoView({block:"center"})};
+$("a-lev").value=st.lev;$("a-sd").value=st.sd;$("a-lev").oninput=e=>{st.lev=+e.target.value;save();alerts()};$("a-sd").oninput=e=>{st.sd=+e.target.value;save();alerts()};
+$("copy").onclick=async()=>{const[a,b]=view(),s=avg(S().s,st.freq),r=["date,index,sumi_simulated,benchmark_simulated"];for(let i=a;i<=b;i+=st.freq)r.push([new Date(D[i]).toISOString().slice(0,10),`"${S().n}"`,s[i].toFixed(2),avg1(bench,i)].join());try{await navigator.clipboard.writeText(r.join("\n"));$("copied").textContent=`Copied ${r.length-1} rows`}catch(e){$("copied").textContent="Copying was blocked by the browser"}};
+const bcache={};function avg1(s,i){return(bcache[st.freq]??=avg(s,st.freq))[i].toFixed(2)}
+function route(){const h=location.hash.slice(1),v=h.startsWith("guide")?"guide":h==="cma"?"cma":"public";for(const k of["public","cma","guide"]){$("v-"+k).hidden=k!==v;$("nav-"+k).toggleAttribute("aria-current",false)}$("nav-"+v).setAttribute("aria-current","page");charts();
+ const t=h.startsWith("guide-")&&$(h);if(t){t.scrollIntoView();t.focus({preventScroll:true})}else scrollTo(0,0)}
+const go=h=>{if(location.hash==="#"+h)route();else location.hash=h};
+document.querySelector(".try").onclick=e=>{const t=e.target.closest("button")?.dataset.t;if(!t)return;zoom=null;st.ser=-1;st.freq=1;st.range=0;st.ev=true;st.bench=st.vix=st.rv=st.lr=false;
+ if(t==="covid"){const i=EV[5].i;zoom=[i-90,i+150];st.bench=true}
+ if(t==="month"){st.freq=22;st.lr=true}
+ if(t==="sector"){st.ser=SEC.findIndex(s=>s.n==="Banks");st.range=260}
+ if(t==="alert"){st.lev=50;$("a-lev").value=50;alerts()}
+ for(const k of["bench","vix","rv","lr","ev"])$("t-"+k).checked=st[k];all();go(t==="alert"?"cma":"public")};
+addEventListener("hashchange",route);
+events();alerts();all();route();
+let lw=0;const ro=new ResizeObserver(()=>{if(innerWidth!==lw){lw=innerWidth;charts()}});ro.observe(document.body);
+}
+</script></body></html>
